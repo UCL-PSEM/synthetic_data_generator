@@ -32,17 +32,29 @@
 
 ### Users simply need to set a few filepaths and conditions at the start of the script and everything should run automatically from this point
 
+
 test_n <- XXXX      _change XXXX to number of participants to keep if you want only a subset of a larger dataset; otherwise replace XXXX with NULL to use everything_
 
+
 input_file  <- "path/to/dir/filename.ext"  _change to input path and filename of real dataset to be used, filename must contain extension (e.g. .dta, .csv, etc)_
+
 output_dir  <- "path/to/dir"  _change to output path where new synthetic dataset and other outputs should be stored_
+
 output_file <- "filename" _choose filename for new synthetic dataset (doesn't require filename extension)_
 
+
+
 keep_as_is <- c()   _include variables here that are to be copied unchanged and not synthesised (e.g. study visit if longitudinal study)_
+
 keep_negatives      <- c()  _list any variables here in format ("var", "var") that have negative values so that these are not dropped as missing - e.g. c("deltas", "z scores")_
+
 negative_to_missing <- TRUE _change this to FALSE if you want to leave all negative values as they are rather than replacing them as missing_
 
+
 ### Further information on synthpop package can be found at https://synthpop.org.uk/index.html.
+
 ### Original paper describing synthpop package can be found at https://doi.org/10.18637/jss.v074.i11.
+
 ### Script contained here based in part on guidelines published by Major-Smith et al. 2024 Wellcome Open Res 9:57.
+
 ### 
