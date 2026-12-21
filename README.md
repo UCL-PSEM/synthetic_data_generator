@@ -34,23 +34,35 @@
 
 
 test_n <- XXXX     
+
 _Change XXXX to number of participants to keep if you want only a subset of a larger dataset; otherwise replace XXXX with NULL to use everything_
 
 
 input_file  <- "path/to/dir/filename.ext" 
+
 _Change to input path and filename of real dataset to be used, filename must contain extension (e.g. .dta, .csv, etc)_
 
-output_dir  <- "path/to/dir"  _change to output path where new synthetic dataset and other outputs should be stored_
+output_dir  <- "path/to/dir" 
 
-output_file <- "filename" _choose filename for new synthetic dataset (doesn't require filename extension)_
+_Change to output path where new synthetic dataset and other outputs should be stored_
+
+output_file <- "filename" 
+
+_Choose filename for new synthetic dataset (doesn't require filename extension)_
 
 
 
-keep_as_is <- c()   _include variables here that are to be copied unchanged and not synthesised (e.g. study visit if longitudinal study)_
+keep_as_is <- c()   
 
-keep_negatives      <- c()  _list any variables here in format ("var", "var") that have negative values so that these are not dropped as missing - e.g. c("deltas", "z scores")_
+_Include variables here that are to be copied unchanged and not synthesised (e.g. study visit if longitudinal study)_
 
-negative_to_missing <- TRUE _change this to FALSE if you want to leave all negative values as they are rather than replacing them as missing_
+keep_negatives      <- c()  
+
+_List any variables here in format ("var", "var") that have negative values so that these are not dropped as missing - e.g. c("deltas", "z scores")_
+
+negative_to_missing <- TRUE 
+
+_Change this to FALSE if you want to leave all negative values as they are rather than replacing them as missing_
 
 
 ### Further information on synthpop package can be found at https://synthpop.org.uk/index.html.
