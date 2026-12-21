@@ -80,8 +80,8 @@ vars <- c(keep_as_is, covariates, exposures, outcomes)
 
 ### Dates 
 
-### Stata and R date variables are found automatically
-### Dates in a CSV file are read as text, so list them here with their format (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014)
+_Stata and R date variables are found automatically_
+_Dates in a CSV file are read as text, so list them here with their format (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014)_
 
 csv_date_vars <- c()
 
@@ -89,8 +89,8 @@ csv_date_format <- "%Y-%m-%d"
 
 ### Text
 
-### Text variables with up to this many different values (e.g. "Male"/ "Female", region names) are synthesised as categories
-### Text with more values (free text, codes unique to people) stops the script
+_Text variables with up to this many different values (e.g. "Male"/ "Female", region names) are synthesised as categories_
+_Text with more values (free text, codes unique to people) stops the script_
 
 max_text_levels <- 20
 
