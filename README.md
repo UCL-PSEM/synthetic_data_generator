@@ -94,7 +94,7 @@ _Text with more values (free text, codes unique to people) stops the script_
 
 max_text_levels <- 20
 
-### Set seed for reproducability
+### Set seed for reproducibility
 
 seed        <- 13327
 
