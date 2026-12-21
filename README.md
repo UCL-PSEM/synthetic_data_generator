@@ -30,13 +30,13 @@
 
 ## User Inputs
 
-### Users simply need to set a few filepaths and conditions at the start of the script and everything should run automatically from this point
+
+### Set conditions and filepaths
 
 
 test_n <- XXXX     
 
 _Change XXXX to number of participants to keep if you want only a subset of a larger dataset; otherwise replace XXXX with NULL to use everything_
-
 
 input_file  <- "path/to/dir/filename.ext" 
 
@@ -50,8 +50,6 @@ output_file <- "filename"
 
 _Choose filename for new synthetic dataset (doesn't require filename extension)_
 
-
-
 keep_as_is <- c()   
 
 _Include variables here that are to be copied unchanged and not synthesised (e.g. study visit if longitudinal study)_
@@ -63,6 +61,42 @@ _List any variables here in format ("var", "var") that have negative values so t
 negative_to_missing <- TRUE 
 
 _Change this to FALSE if you want to leave all negative values as they are rather than replacing them as missing_
+
+### List covariates, exposures, and outcomes to be synthesised (in that order)
+
+covariates <- c("var1", "var2", "var3") 
+
+_List all covariates to be included for synthesis_
+
+exposures   <- c("var4", "var5", "var6") 
+
+_List all exposures_
+
+outcomes   <- c("var7", "var8", "var9")
+
+_List all outcomes_
+
+vars <- c(keep_as_is, covariates, exposures, outcomes)
+
+### Dates 
+
+_Stata and R date variables are found automatically_
+_Dates in a CSV file are read as text, so list them here with their format (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014)_
+
+csv_date_vars <- c()
+
+csv_date_format <- "%Y-%m-%d"
+
+### Text
+
+_Text variables with up to this many different values (e.g. "Male"/ "Female", region names) are synthesised as categories_
+_Text with more values (free text, codes unique to people) stops the script_
+
+max_text_levels <- 20
+
+### Set seed for reproducibility
+
+seed        <- 13327
 
 
 ### Further information on synthpop package can be found at https://synthpop.org.uk/index.html.
