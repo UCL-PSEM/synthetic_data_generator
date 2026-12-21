@@ -23,32 +23,43 @@
 
 ## ---- Settings ---------------------------------------------------------------
 
-input_file  <- "path/to/dir/filename"
-output_dir  <- "path/to/dir/"
-output_file <- "filename"
-seed        <- 13327
-keep_as_is <- c()      # include variables to be copied unchanged and not synthesised (e.g. study visit)
+# User Inputs
 
-# Raw variables to be included
-# Covariates (or other variables that will be used e.g. to derive new vars) first, then exposures, then outcomes (as the paper advises)
+test_n <- XXXX      # change to number of rows to use on large datasets; set to NULL to use everything
 
-covariates <- c("var", "var", "var")
-exposures   <- c("var", "var", "var" )
-outcomes   <- c("var", "var", "var")
+input_file  <- "path/to/dir/filename.ext" # change to input path, filename must contain extension
+output_dir  <- "path/to/dir" # change to output path
+output_file <- "filename" # choose filename for synthetic datasets once created
+
+keep_as_is <- c()   # include variables to be copied unchanged and not synthesised (e.g. study visit if longitudinal)
+keep_negatives      <- c() # list any variables that have negative values so not dropped as missing e.g. c(deltas, z scores)
+negative_to_missing <- TRUE # set to FALSE if you want to leave all negative values as they are
+
+# Raw variables 
+
+covariates <- c("var1", "var2", "var3") # keep in order covariates, exposures, outcomes as helps modelling 
+exposures   <- c("var4", "var5", "var6") 
+outcomes   <- c("var7", "var8", "var9")
 
 vars <- c(keep_as_is, covariates, exposures, outcomes)
 
-# Dates: Stata and R date variables are found automatically. Dates in a CSV
-# file are read as text, so list them here with their format
-# (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014).
+# Dates 
+
+# Stata and R date variables are found automatically
+# Dates in a CSV file are read as text, so list them here with their format (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014)
+
 csv_date_vars <- c()
 csv_date_format <- "%Y-%m-%d"
 
-# Text: text variables with up to this many different values (e.g. "Male"/
-# "Female", region names) are synthesised as categories. Text with more
-# values (free text, codes unique to people) stops the script.
-max_text_levels <- 60
+# Text
+# Text variables with up to this many different values (e.g. "Male"/ "Female", region names) are synthesised as categories
+# Text with more values (free text, codes unique to people) stops the script
 
+max_text_levels <- 20
+
+# Set seed for reproducability
+
+seed        <- 13327
 
 ## ---- Packages -----------------------------------------------------------------
 
@@ -64,7 +75,7 @@ library(haven)
 dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
 
 
-## ---- Read the real data (only the variables above; no IDs) -------------------
+## ---- Read the real data (only the variables listed above; no IDs) -------------------
 
 # Works with Stata (.dta), R (.rds or .RData/.rda) and CSV (.csv) files.
 
@@ -95,19 +106,27 @@ if (length(not_found))
   stop("Listed for synthesis but not in the data: ",
        paste(not_found, collapse = ", "))
 real_data <- real_data[vars]                 # keep only the listed variables, in order
+
+if (!is.null(test_n) && nrow(real_data) > test_n) {
+  set.seed(seed)
+  real_data <- real_data[sort(sample(nrow(real_data), test_n)), , drop = FALSE]
+  rownames(real_data) <- NULL
+  cat("TEST RUN: using a random", test_n, "rows\n")
+}
+
 cat("real data:", nrow(real_data), "rows,", ncol(real_data), "variables\n")
 if (length(vars) >= 50) cat("[G2] 50+ variables: needs a justification for this many.\n")
 
-## ---- Prepare real data so numeric only -------------------
+## ---- Prepare real data so it is numeric only -------------------
 
-# Synthpop needs plain numbers, so store labels to replace later and keep just the codes.
+# Synthpop needs plain numbers, so modify dates and text, store labels to replace later, and keep just the codes.
 
 # Dates: CSV dates arrive as text, so if necessary turn the listed ones into real dates first.
 for (v in csv_date_vars)
   real_data[[v]] <- as.Date(real_data[[v]], format = csv_date_format)
 
 # Then turn every date into a number (days since 1 Jan 1970) for synthesis,
-# and remember which variables they were so they can be turned back at the end.
+# Remember which variables they were so they can be turned back at the end.
 # Date-times are kept to the day only.
 date_vars <- vars[sapply(real_data, function(x) inherits(x, c("Date", "POSIXt")))]
 for (v in date_vars) {
@@ -123,7 +142,7 @@ if (length(date_vars)) cat("Date variables:", paste(date_vars, collapse = ", "),
 # text into the synthetic data, so stop.
 is_text <- vars[sapply(real_data, is.character)]
 for (v in is_text) real_data[[v]][trimws(real_data[[v]]) == ""] <- NA
-too_many <- is_text[sapply(real_data[is_text], function(x) length(unique(na.omit(x))) > max_text_levels)]
+too_many <- is_text[vapply(real_data[is_text], function(x) length(unique(na.omit(x))) > max_text_levels, logical(1))]
 if (length(too_many))
   stop("Text variables with more than ", max_text_levels, " different values ",
        "(free text or ID-like) - remove them or group them first ",
@@ -137,8 +156,8 @@ for (v in is_text) {
 if (length(is_text)) cat("Text variables synthesised as categories:", paste(is_text, collapse = ", "), "\n")
 
 # R - factors (categories stored as text names) have no numeric codes.
-# Give each one codes 1, 2, 3... and keep the names as value labels
-# so it goes through the rest of the script like a labelled Stata variable.
+# Give each one codes 1, 2, 3, etc and keep the names as value labels
+# It should then go through the rest of the script like a labelled Stata variable.
 
 for (v in vars) if (is.factor(real_data[[v]])) {
   lab <- attr(real_data[[v]], "label", exact = TRUE)
@@ -148,7 +167,7 @@ for (v in vars) if (is.factor(real_data[[v]])) {
   attr(real_data[[v]], "label") <- lab
 }
 
-# Anything still not a number at this point can't be handled: stop.
+# Anything still not a number at this point can't be handled so kill script
 
 not_num <- vars[!sapply(real_data, function(x) is.numeric(zap_labels(x)))]
 if (length(not_num))
@@ -161,24 +180,24 @@ value_labels <- lapply(real_data, attr, "labels", exact = TRUE)
 
 data_no_labels <- as.data.frame(lapply(real_data, function(x) as.numeric(zap_labels(x))))
 
-# CSV files have no labels so nothing needing done for them.
-
 
 ## ---- Negative missing-value codes -> missing --------------------------------
 
-# Cohort studies commonly store reasons for missingness as negative codes
-# (-1, -10, -9999 ...). Set them all to plain missing to simplify synthesis, 
-# otherwise it affects some variables pretty badly.
+# Cohort studies commonly store reasons for missingness as negative codes (-1, -10, -9999 ...). 
+# Set them all to plain missing to simplify synthesis, otherwise it affects some variables pretty badly.
 # If you have a variable where negative values are REAL values (e.g. z-scores,
 # change scores), list in keep_negatives so they are left alone.
 # Dates are always left alone even though dates before 1970 are negative numbers here.
 
-negative_to_missing <- TRUE
-keep_negatives      <- c()          # e.g. c("bmi_change", "iq_z")
+
+bad_keep <- setdiff(keep_negatives, vars)
+if (length(bad_keep))
+  stop("keep_negatives lists variables not included for synthesis: ",
+       paste(bad_keep, collapse = ", "))
 
 if (negative_to_missing) {
   fix   <- setdiff(vars, c(keep_negatives, date_vars))
-  n_neg <- sapply(data_no_labels[fix], function(x) sum(x < 0, na.rm = TRUE))
+  n_neg <- vapply(data_no_labels[fix], function(x) sum(x < 0, na.rm = TRUE), numeric(1))
   cat("Negative codes set to missing (count per variable):\n")
   print(n_neg[n_neg > 0])
   for (v in fix) data_no_labels[[v]][data_no_labels[[v]] < 0] <- NA
@@ -187,6 +206,8 @@ if (negative_to_missing) {
     value_labels[[v]] <- value_labels[[v]][value_labels[[v]] >= 0]
     if (!length(value_labels[[v]])) value_labels[v] <- list(NULL)
   }
+  if (length(keep_negatives))
+    cat("Negative values kept as real values in:", paste(keep_negatives, collapse = ", "), "\n")
 }
 
 # Many variables are stored as numbers but are really categories
@@ -255,7 +276,7 @@ if (n_match > 0) stop("real participants copied into the synthetic data - do NOT
 
 ## ---- Check 3: Compare distributions of real data vs synthetic  -------------
 
-# A rare code in the real data (e.g. one category in FJSM050 has only 4 responses)
+# A rare code in the real data (e.g. a category that has only a single response)
 # may not appear in the synthetic data at all. Give synthetic categories the same
 # full set of levels (empty ones get a count of 0) so compare() can line the tables up.
 
@@ -297,6 +318,7 @@ for (v in coded) {
 }
 
 # Turn date variables back into dates
+
 for (v in date_vars) syn_out[[v]] <- as.Date(syn_out[[v]], origin = "1970-01-01")
 
 for (v in vars) {

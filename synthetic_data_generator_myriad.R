@@ -23,33 +23,43 @@
 
 ## ---- Settings ---------------------------------------------------------------
 
-input_file  <- "path/to/myriad-dir/filename.ext"
-output_dir  <- "path/to/myriad-dir"
-output_file <- "filename"
-seed        <- 13327
-keep_as_is <- c()   # include variables to be copied unchanged and not synthesised (e.g. study visit)
-test_n <- XXXX      # change to number of rows to use on large datasets; set to NULL to use everything
+# User Inputs
 
-# Raw variables to be included
-# Covariates (or other variables that will be used e.g. to derive new vars) first, then exposures, then outcomes (as the paper advises)
+test_n <- XXXX      # change XXXX to number of rows to use on large datasets or set to NULL to use everything
 
-covariates <- c("var1", "var2", "var3")
-exposures   <- c("var4", "var5", "var6")
+input_file  <- "path/to/myriad-dir/filename.ext" # change to input path, filename must contain extension
+output_dir  <- "path/to/myriad-dir" # change to output path
+output_file <- "filename" # choose filename for synthetic datasets once created
+
+keep_as_is <- c()   # include variables to be copied unchanged and not synthesised (e.g. study visit if longitudinal)
+keep_negatives      <- c() # list any variables that have negative values so not dropped as missing e.g. c("deltas", "z scores")
+negative_to_missing <- TRUE # set to FALSE if you want to leave all negative values as they are
+
+# Raw variables 
+
+covariates <- c("var1", "var2", "var3") # keep in order covariates, exposures, outcomes as helps modelling 
+exposures   <- c("var4", "var5", "var6") 
 outcomes   <- c("var7", "var8", "var9")
 
 vars <- c(keep_as_is, covariates, exposures, outcomes)
 
-# Dates: Stata and R date variables are found automatically. Dates in a CSV
-# file are read as text, so list them here with their format
-# (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014).
+# Dates 
+
+# Stata and R date variables are found automatically
+# Dates in a CSV file are read as text, so list them here with their format (e.g. "%Y-%m-%d" for 2014-03-27, "%d/%m/%Y" for 27/03/2014)
+
 csv_date_vars <- c()
 csv_date_format <- "%Y-%m-%d"
 
-# Text: text variables with up to this many different values (e.g. "Male"/
-# "Female", region names) are synthesised as categories. Text with more
-# values (free text, codes unique to people) stops the script.
-max_text_levels <- 60
+# Text
+# Text variables with up to this many different values (e.g. "Male"/ "Female", region names) are synthesised as categories
+# Text with more values (free text, codes unique to people) stops the script
 
+max_text_levels <- 20
+
+# Set seed for reproducability
+
+seed        <- 13327
 
 ## ---- Packages -----------------------------------------------------------------
 
@@ -183,20 +193,27 @@ data_no_labels <- as.data.frame(lapply(real_data, function(x) as.numeric(zap_lab
 # change scores), list in keep_negatives so they are left alone.
 # Dates are always left alone even though dates before 1970 are negative numbers here.
 
-negative_to_missing <- TRUE
-keep_negatives      <- c()          # e.g. c("bmi_change", "iq_z")
+
+bad_keep <- setdiff(keep_negatives, vars)
+if (length(bad_keep))
+  stop("keep_negatives lists variables not included for synthesis: ",
+       paste(bad_keep, collapse = ", "))
 
 if (negative_to_missing) {
   fix   <- setdiff(vars, c(keep_negatives, date_vars))
   n_neg <- vapply(data_no_labels[fix], function(x) sum(x < 0, na.rm = TRUE), numeric(1))
   cat("Negative codes set to missing (count per variable):\n")
   print(n_neg[n_neg > 0])
-  for (v in fix) data_no_labels[[v]][data_no_labels[[v]] < 0] <- NA
+  for (v in fix) data_no_labels[[v]][data_no_labels[[v]] < 0] <- NA 
+  
   # drop value labels for the negative codes, as those codes no longer exist
+  
   for (v in fix) if (!is.null(value_labels[[v]])) {
     value_labels[[v]] <- value_labels[[v]][value_labels[[v]] >= 0]
     if (!length(value_labels[[v]])) value_labels[v] <- list(NULL)
   }
+  if (length(keep_negatives))
+    cat("Negative values kept as real values in:", paste(keep_negatives, collapse = ", "), "\n")
 }
 
 # Many variables are stored as numbers but are really categories
