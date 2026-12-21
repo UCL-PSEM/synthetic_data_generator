@@ -33,10 +33,12 @@
 ### Users simply need to set a few filepaths and conditions at the start of the script and everything should run automatically from this point
 
 
-test_n <- XXXX      _change XXXX to number of participants to keep if you want only a subset of a larger dataset; otherwise replace XXXX with NULL to use everything_
+test_n <- XXXX     
+_Change XXXX to number of participants to keep if you want only a subset of a larger dataset; otherwise replace XXXX with NULL to use everything_
 
 
-input_file  <- "path/to/dir/filename.ext"  _change to input path and filename of real dataset to be used, filename must contain extension (e.g. .dta, .csv, etc)_
+input_file  <- "path/to/dir/filename.ext" 
+_Change to input path and filename of real dataset to be used, filename must contain extension (e.g. .dta, .csv, etc)_
 
 output_dir  <- "path/to/dir"  _change to output path where new synthetic dataset and other outputs should be stored_
 
